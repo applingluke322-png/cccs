@@ -103,7 +103,7 @@ function sendPushToAll(payload) {
 // Render's health checks) are still allowed.
 const OFFICIAL_ORIGINS = [
   /^https:\/\/(www\.)?coolkidsgaming\.com$/,
-  /^https:\/\/(chaoscidy1?|testing1010101)\.netlify\.app$/,
+  /^https:\/\/(chaoscidy1?|testing1010101|papaya-froyo-e4fde5)\.netlify\.app$/,
   /^https:\/\/[a-z0-9]+--(chaoscidy1?|testing1010101)\.netlify\.app$/,
 ];
 function originOk(origin) {
