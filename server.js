@@ -97,14 +97,37 @@ function sendPushToAll(payload) {
   }
 }
 
-function cors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+// Copy protection: only the official Chaos Cidy sites may use this server
+// (multiplayer, accounts, leaderboard, push). Copies of the game hosted anywhere
+// else are refused. Requests with no Origin header (not from a web page, e.g.
+// Render's health checks) are still allowed.
+const OFFICIAL_ORIGINS = [
+  /^https:\/\/(www\.)?coolkidsgaming\.com$/,
+  /^https:\/\/(chaoscidy1?|testing1010101)\.netlify\.app$/,
+  /^https:\/\/[a-z0-9]+--(chaoscidy1?|testing1010101)\.netlify\.app$/,
+];
+function originOk(origin) {
+  if (!origin) return true;
+  return OFFICIAL_ORIGINS.some((r) => r.test(origin));
+}
+
+function cors(res, origin) {
+  if (origin && originOk(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 }
 
 const server = http.createServer((req, res) => {
-  cors(res);
+  const origin = req.headers.origin;
+  if (!originOk(origin)) {
+    res.writeHead(403, { "Content-Type": "text/plain" });
+    res.end("This server only works with the official Chaos Cidy at coolkidsgaming.com");
+    return;
+  }
+  cors(res, origin);
 
   if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
 
@@ -339,7 +362,7 @@ const server = http.createServer((req, res) => {
   res.end("Chaos City multiplayer server is running.\n");
 });
 
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, verifyClient: (info) => originOk(info.origin) });
 
 const players = new Map();
 let nextId = 1;
